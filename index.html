@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Ubicación con Compartir</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+
+    <style>
+        body {
+            font-family: Arial;
+            text-align: center;
+            background: #f4f4f4;
+        }
+
+        #map {
+            height: 500px;
+            width: 90%;
+            margin: 20px auto;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.3);
+        }
+
+        button {
+            padding: 10px 20px;
+            margin: 8px;
+            border: none;
+            border-radius: 5px;
+            background-color: #2E7D32;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #1B5E20;
+        }
+    </style>
+</head>
+<body>
+
+<h1>🌍 Mi Ubicación en Tiempo Real</h1>
+
+<button onclick="getLocation()">Obtener Ubicación</button>
+<button onclick="watchLocation()">Ubicación en Tiempo Real</button>
+<button onclick="stopWatching()">Detener</button>
+<button onclick="shareLocation()">Compartir Ubicación</button>
+
+<div id="map"></div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+    let map = L.map('map').setView([0, 0], 2);
+    let marker;
+    let circle;
+    let watchID;
+
+    // Cargar OpenStreetMap
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap'
+    }).addTo(map);
+
+    function getLocation() {
+        if (navigator.geolocation) {
+            navigator.geolocation.getCurrentPosition(showPosition, showError, {
+                enableHighAccuracy: true
+            });
+        } else {
+            alert("Geolocalización no soportada.");
+        }
+    }
+
+    function watchLocation() {
+        if (navigator.geolocation) {
+            watchID = navigator.geolocation.watchPosition(showPosition, showError, {
+                enableHighAccuracy: true,
+                timeout: 10000,
+                maximumAge: 0
+            });
+        }
+    }
+
+    function stopWatching() {
+        if (watchID) {
+            navigator.geolocation.clearWatch(watchID);
+            alert("Seguimiento detenido.");
+        }
+    }
+
+    function showPosition(position) {
+        const lat = position.coords.latitude;
+        const lng = position.coords.longitude;
+        const accuracy = position.coords.accuracy;
+
+        map.setView([lat, lng], 15);
+
+        if (marker) {
+            marker.setLatLng([lat, lng]);
+            circle.setLatLng([lat, lng]);
+            circle.setRadius(accuracy);
+        } else {
+            marker = L.marker([lat, lng]).addTo(map)
+                .bindPopup("📍 Estás aquí")
+                .openPopup();
+
+            circle = L.circle([lat, lng], {
+                radius: accuracy,
+                color: 'blue',
+                fillColor: '#2196F3',
+                fillOpacity: 0.2
+            }).addTo(map);
+        }
+    }
+
+    function showError(error) {
+        switch(error.code) {
+            case error.PERMISSION_DENIED:
+                alert("Permiso de ubicación denegado.");
+                break;
+            case error.POSITION_UNAVAILABLE:
+                alert("Ubicación no disponible.");
+                break;
+            case error.TIMEOUT:
+                alert("Tiempo de espera agotado.");
+                break;
+            default:
+                alert("Error desconocido.");
+        }
+    }
+
+    function shareLocation() {
+        if (!marker) {
+            alert("Primero obtén tu ubicación.");
+            return;
+        }
+
+        const lat = marker.getLatLng().lat;
+        const lng = marker.getLatLng().lng;
+
+        const link = `https://www.google.com/maps?q=${lat},${lng}`;
+
+        if (navigator.share) {
+            navigator.share({
+                title: "Mi ubicación",
+                text: "Estoy aquí:",
+                url: link
+            });
+        } else {
+            navigator.clipboard.writeText(link).then(() => {
+                alert("Enlace copiado:\n" + link);
+            }).catch(() => {
+                alert("No se pudo copiar automáticamente.\nAquí está:\n" + link);
+            });
+        }
+    }
+</script>
+
+</body>
+</html>
